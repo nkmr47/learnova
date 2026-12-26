@@ -1,12 +1,34 @@
 import os
+from functools import lru_cache
 from pathlib import Path
 
-import torch
 from chromadb.api import ClientAPI
+from fastembed import TextEmbedding
 from langchain_community.vectorstores import Chroma
-from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_core.embeddings import Embeddings
 from langchain_text_splitters import MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter
 from langchain_core.documents import Document
+
+class FastEmbedEmbeddings(Embeddings):
+    """ONNX-based embeddings; avoids loading PyTorch to keep memory low."""
+
+    def __init__(self, model_name: str):
+        if "/" not in model_name:
+            model_name = f"sentence-transformers/{model_name}"
+        self.model = TextEmbedding(model_name=model_name)
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return [vector.tolist() for vector in self.model.embed(texts, batch_size=4)]
+
+    def embed_query(self, text: str) -> list[float]:
+        return self.embed_documents([text])[0]
+
+
+@lru_cache(maxsize=1)
+def get_embedding_model(model_name: str) -> FastEmbedEmbeddings:
+    # Shared by all sessions so the model is only held in memory once.
+    return FastEmbedEmbeddings(model_name)
+
 
 class EmbeddingPipeline:
     def __init__(self, notes_folder: str, db_dir: str):
@@ -14,8 +36,7 @@ class EmbeddingPipeline:
         self.db_dir = db_dir
         os.makedirs(self.db_dir, exist_ok=True)
         embedding_model = os.getenv("EMBEDDING_MODEL", "all-MiniLM-L6-v2")
-        device = "mps" if torch.backends.mps.is_available() else "cpu"
-        self.embedding_model = HuggingFaceEmbeddings(model_name=embedding_model, model_kwargs={"device": device})
+        self.embedding_model = get_embedding_model(embedding_model)
         self.chunk_size = int(os.environ.get("CHUNK_SIZE", "1000"))
         self.chunk_overlap = int(os.environ.get("CHUNK_OVERLAP", "200"))
         print(f"[INFO] Loaded embedding model: {embedding_model}")

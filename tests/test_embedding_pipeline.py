@@ -8,36 +8,10 @@ from learnova.embedding_pipeline import EmbeddingPipeline
 
 
 class EmbeddingPipelineTests(unittest.TestCase):
-    def test_embedding_device_matches_mps_availability(self):
-        for mps_available, expected_device in ((True, "mps"), (False, "cpu")):
-            with (
-                self.subTest(mps_available=mps_available),
-                tempfile.TemporaryDirectory() as folder,
-                patch(
-                    "learnova.embedding_pipeline.torch.backends.mps.is_available",
-                    return_value=mps_available,
-                ),
-                patch("learnova.embedding_pipeline.HuggingFaceEmbeddings") as embeddings,
-                patch.dict(
-                    os.environ,
-                    {
-                        "EMBEDDING_MODEL": "all-MiniLM-L6-v2",
-                        "CHUNK_SIZE": "1000",
-                        "CHUNK_OVERLAP": "200",
-                    },
-                ),
-            ):
-                EmbeddingPipeline(folder, str(Path(folder, "chroma_db")))
-
-                embeddings.assert_called_once_with(
-                    model_name="all-MiniLM-L6-v2",
-                    model_kwargs={"device": expected_device},
-                )
-
     def test_chunking_with_environment_settings(self):
         with (
             tempfile.TemporaryDirectory() as folder,
-            patch("learnova.embedding_pipeline.HuggingFaceEmbeddings"),
+            patch("learnova.embedding_pipeline.get_embedding_model"),
             patch.dict(os.environ, {"CHUNK_SIZE": "100", "CHUNK_OVERLAP": "20"}),
         ):
             pipeline = EmbeddingPipeline(folder, str(Path(folder, "chroma_db")))
@@ -57,7 +31,7 @@ class EmbeddingPipelineTests(unittest.TestCase):
             with (
                 self.subTest(setting=setting),
                 tempfile.TemporaryDirectory() as folder,
-                patch("learnova.embedding_pipeline.HuggingFaceEmbeddings"),
+                patch("learnova.embedding_pipeline.get_embedding_model"),
                 patch.dict(
                     os.environ,
                     {"CHUNK_SIZE": "100", "CHUNK_OVERLAP": "20", setting: "invalid"},

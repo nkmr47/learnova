@@ -24,8 +24,9 @@ and previous questions and answers stay visible while you continue studying.
 - Internet access to download notes, download the embedding model on first use,
   and reach your configured chat API.
 
-Embeddings automatically use MPS acceleration when available, and CPU otherwise.
-No embedding-device configuration is needed on Windows, Linux, or macOS.
+Embeddings run locally on the CPU using ONNX (FastEmbed) rather than PyTorch, so
+the app uses roughly 450 MB of memory and needs no device configuration on
+Windows, Linux, or macOS.
 
 ## Quick start
 
@@ -186,7 +187,7 @@ is not deleted when a session ends.
 | `MODEL_BASE_URL` | Yes | Base URL of your OpenAI-compatible API. |
 | `API_KEY` | Yes | Credential for that API. |
 | `LLM_MODEL` | Yes | Chat model identifier supported by your provider. |
-| `EMBEDDING_MODEL` | No | Local embedding model; defaults to `all-MiniLM-L6-v2`. |
+| `EMBEDDING_MODEL` | No | Local FastEmbed/ONNX model; defaults to `all-MiniLM-L6-v2`. Must be a model supported by FastEmbed. |
 | `CHUNK_SIZE` | No | Maximum chunk size in characters; defaults to `1000`. |
 | `CHUNK_OVERLAP` | No | Overlap between chunks in characters; defaults to `200`. |
 
@@ -236,7 +237,7 @@ From the project directory:
 uv run python -m unittest discover -s tests -v
 ```
 
-The tests cover automatic MPS/CPU selection, environment-based chunk settings, isolated session databases,
+The tests cover environment-based chunk settings, isolated session databases,
 and cleanup on session changes, unload, initialization failure, and shutdown.
 They use mocked note downloads and model components, so they do not require
 live HackMD requests or paid model calls.

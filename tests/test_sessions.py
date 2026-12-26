@@ -24,7 +24,7 @@ class SessionTests(unittest.TestCase):
             patch("learnova.search.load_dotenv"),
             patch("learnova.search.ChatOpenAI"),
             patch(
-                "learnova.embedding_pipeline.HuggingFaceEmbeddings",
+                "learnova.embedding_pipeline.get_embedding_model",
                 return_value=LocalEmbeddings(),
             ),
             patch.dict(
