@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: learnova
+    runtime: python
+    plan: standard
+    buildCommand: pip install uv && uv sync --frozen
+    startCommand: uv run learnova
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.11

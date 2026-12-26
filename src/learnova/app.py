@@ -1,4 +1,5 @@
 import atexit
+import os
 import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -192,5 +193,14 @@ def build_app() -> gr.Blocks:
     return demo
 
 
+def _server_settings() -> tuple[str, int]:
+    """Listen on all interfaces when a platform such as Render provides PORT."""
+    port = os.environ.get("PORT") or os.environ.get("GRADIO_SERVER_PORT") or "7860"
+    default_host = "0.0.0.0" if os.environ.get("PORT") else "127.0.0.1"
+    host = os.environ.get("GRADIO_SERVER_NAME", default_host)
+    return host, int(port)
+
+
 def launch() -> None:
-    build_app().launch()
+    host, port = _server_settings()
+    build_app().launch(server_name=host, server_port=port)
